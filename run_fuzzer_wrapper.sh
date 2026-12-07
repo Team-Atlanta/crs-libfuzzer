@@ -26,6 +26,24 @@ SEED_CORPUS="/out/${HARNESS_NAME}_seed_corpus"
 if [ -d "$SEED_CORPUS" ]; then
     cp -r "$SEED_CORPUS"/* "$CORPUS_OUT"/ 2>/dev/null || true
 fi
+# OSS-Fuzz projects ship the seed corpus as a zip next to the harness.
+if [ -f "$SEED_CORPUS.zip" ]; then
+    unzip -o -q "$SEED_CORPUS.zip" -d "$CORPUS_OUT"
+fi
+
+# Same lookup as OSS-Fuzz run_fuzzer: last "dict =" in .options, else <harness>.dict.
+dict=""
+if [ -f "/out/${HARNESS_NAME}.options" ]; then
+    dict=$(sed -n 's/^[[:space:]]*dict[[:space:]]*=[[:space:]]*//p' "/out/${HARNESS_NAME}.options" | tail -1)
+fi
+if [ -z "$dict" ] && [ -f "/out/${HARNESS_NAME}.dict" ]; then
+    dict="${HARNESS_NAME}.dict"
+fi
+case "$dict" in
+    "") ;;
+    /*) set -- "$@" "-dict=$dict" ;;
+    *) set -- "$@" "-dict=/out/$dict" ;;
+esac
 
 # Count CPUs from range string (e.g., "0-7" or "0,2,4-6")
 count_cpus() {
