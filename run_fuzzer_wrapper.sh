@@ -21,6 +21,11 @@ libCRS register-fetch-dir seed $CORPUS_OUT &
 
 mkdir -p "$CORPUS_OUT" "$POV_OUT"
 
+# In fork mode, libFuzzer reads the corpus only at startup, and the fetch above
+# runs in the background. Copy the seeds that are already waiting first.
+libCRS fetch seed "$CORPUS_OUT" ||
+    echo "[run_fuzzer_wrapper] initial seed fetch failed, starting without it" >&2
+
 # Seed corpus if exists
 SEED_CORPUS="/out/${HARNESS_NAME}_seed_corpus"
 if [ -d "$SEED_CORPUS" ]; then
